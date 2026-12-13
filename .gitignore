@@ -25,3 +25,9 @@ data/
 fotos originales/
 fotos editadas/
 Proyecto camaras/
+
+*.pth
+*.pt
+*.npz
+work/identity-*.json
+work/identity-*.log

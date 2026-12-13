@@ -3,3 +3,5 @@ PyQt6-Qt6>=6.8,<7
 numpy>=2,<3
 Pillow>=11,<14
 onnxruntime>=1.20,<2
+torch>=2.5,<3
+torchvision>=0.20,<1

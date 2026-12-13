@@ -1,3 +1,19 @@
+ACTUALIZACION: CLASIFICADOR DE IDENTIDAD ENTRENADO - 13 diciembre 2026
+
+Se reemplazo la comparacion de identidad anterior por un clasificador entrenado con 113 recortes: Phoebe58, Maria Elsa39 y Kobe16. La deteccion de gatos NO se cambio. Esta actualizacion prevalece sobre las descripciones historicas siguientes que dicen que no hay modelo entrenado.
+
+work/cat_identity.py carga work/cat_identity.pth: MobileNetV3 Small congelada (preentrenada ImageNet), descriptores de tonos neutros del pelaje y capa lineal entrenada sobre los recortes. Incluye una clase de rechazo/fondo, 96 recortes de 24 escenas vacias. No se entreno desde cero toda la red. Todos los nombres del detector se reemplazan con este clasificador. No se modificaron las cajas de deteccion. Rechaza si score<0.80, margen<0.28, similitud<0.75 o recorte muy pequeno. Scores no calibrados.
+
+Para entrenar: python work/train_cat_identity.py --root "RUTA/Proyecto camaras" desde un entorno con PyTorch, Torchvision, NumPy y Pillow. Las carpetas deben ser fotos editadas/Pheobe, Kobe y Maria elsa (el nombre real lleva tilde: María elsa), y fotos originales/patio sin gatos. La primera ejecucion descarga pesos oficiales de torchvision. El checkpoint final incluye pesos para inferencia; las fotos y el checkpoint son PRIVADOS y no estan en GitHub. Transferirlos directamente entre familiares o entrenar localmente con sus propios datos.
+
+El clasificador de identidad es multiplataforma. El detector y el lanzador siguen necesitando adaptacion a Windows como explica el contexto historico; no se verifico Windows.
+
+Validacion de desarrollo en 3 pliegues, separando duplicados por similitud y versiones aumentadas. Datos del mismo dia y ajustes posteriores con esos mismos resultados: NO son una prueba independiente. Modelo final usa todos los recortes. Hay casos rechazados. check_cat_identity.py comprueba recortes de entrenamiento (solo integracion), rechazo de imagen vacia/pequena y un cuadro original de Maria Elsa. No usar exactitud de entrenamiento como precision real.
+
+Limpieza: en Escritorio/Proyecto camaras quedan solamente fotos originales (cinco categorias) y fotos editadas (tres gatos). Se enviaron a Papelera las carpetas revision, revisar sin deteccion, dos CSV, LEEME y categorias vacias. Se conservaron todas las fotos originales y los recortes clasificados. Los botones de la app ahora guardan directamente en fotos originales; no crear nuevas carpetas de captura al lado.
+
+CONTEXTO HISTORICO (LEER TENIENDO PRESENTE LA ACTUALIZACION ANTERIOR)
+
 CONTEXTO PARA CONTINUAR EL PROYECTO - 13 diciembre 2026
 
 OBJETIVO

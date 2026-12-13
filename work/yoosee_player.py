@@ -29,7 +29,7 @@ class CameraWindow(QWidget):
         self.last_frame_time = None
         self.capture_names = ('Pheobe', 'Kobe', 'María elsa', 'varios', 'patio sin gatos')
         desktop = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)
-        self.capture_root = (Path(desktop) if desktop else Path.home() / 'Desktop') / 'Proyecto camaras'
+        self.capture_root = (Path(desktop) if desktop else Path.home() / 'Desktop') / 'Proyecto camaras' / 'fotos originales'
 
         self.address = QComboBox()
         self.address.setEditable(True)
@@ -107,7 +107,7 @@ class CameraWindow(QWidget):
             capture_button.clicked.connect(lambda checked=False, name=name: self.save_snapshot(name))
             capture_row.addWidget(capture_button)
             self.capture_buttons.append(capture_button)
-        self.capture_status = QLabel('Las fotos se guardan en Escritorio/Proyecto camaras.')
+        self.capture_status = QLabel('Las fotos se guardan en Proyecto camaras/fotos originales.')
         self.capture_status.setWordWrap(True)
         self.capture_status.setToolTip(str(self.capture_root))
         self.frame_watch = QTimer(self, interval=1000)

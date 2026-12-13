@@ -10,6 +10,7 @@ from time import monotonic
 import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps
+from cat_identity import CatIdentity
 
 FOLDER = Path(__file__).parent
 CAT_CLASS = 15  # COCO: cat
@@ -26,6 +27,7 @@ class CatEngine:
         self.dtype = np.float16 if self.session.get_inputs()[0].type == 'tensor(float16)' else np.float32
         self.recognizer = subprocess.Popen([str(FOLDER / 'cat_detector'), str(gallery)],
                                            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.identity = CatIdentity()
 
     def detect_region(self, image, origin):
         ratio = min(640 / image.width, 640 / image.height)
@@ -103,6 +105,18 @@ class CatEngine:
                                    min(width, round(x2 + pad_x)), min(height, round(y2 + pad_y))))
                 box.update(self.native_analysis(crop, classify_only=True))
             boxes.append(box)
+        # Detection is unchanged. All names now come from the trained identity head.
+        for box in boxes:
+            x1 = box['x'] * width
+            y1 = (1 - box['y'] - box['h']) * height
+            x2 = (box['x'] + box['w']) * width
+            y2 = (1 - box['y']) * height
+            pad_x, pad_y = (x2 - x1) * 0.10, (y2 - y1) * 0.10
+            crop = image.crop((max(0, round(x1 - pad_x)), max(0, round(y1 - pad_y)),
+                               min(width, round(x2 + pad_x)), min(height, round(y2 + pad_y))))
+            box.pop('distance', None)
+            box.pop('runnerUpDistance', None)
+            box.update(self.identity.predict(crop))
         return {'detections': boxes, 'milliseconds': (monotonic() - started) * 1000}
 
     def close(self):
