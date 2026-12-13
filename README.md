@@ -28,3 +28,7 @@ Se entrenó un clasificador para Phoebe, Kobe y María elsa con 113 recortes. La
 Instala las dependencias y ejecuta `python work/train_cat_identity.py --root "RUTA/Proyecto camaras"` con tus fotos privadas. Esto genera `work/cat_identity.pth`. Reinicia la app después de entrenar. El checkpoint no se publica. Sus scores son estimaciones sin calibrar; puede rechazar una imagen como «no reconocido».
 
 En Mac, el entorno auxiliar de `work/.venv-cats` también necesita `torch torchvision`. El clasificador es portable; el detector Apple y el lanzador todavía requieren adaptación a Windows. Las capturas nuevas se guardan en `Proyecto camaras/fotos originales`.
+
+## Capturas pendientes de clasificar
+
+El botón **Tomar foto** guarda todas las imágenes en `Proyecto camaras/fotos no verificadas`. Después mueve la foto completa a la categoría correspondiente de `fotos originales` y guarda cada recorte en el gato correspondiente de `fotos editadas`. Si aparecen varios gatos, el original va a `varios` y cada recorte al gato que corresponda. Las fotos pendientes no se utilizan para entrenar. Después de añadir recortes clasificados, vuelve a entrenar y reinicia la app. Este flujo reemplaza los botones de captura por gato.

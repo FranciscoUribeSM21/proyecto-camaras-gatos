@@ -86,7 +86,8 @@ def main():
                 with TemporaryDirectory(dir=folder, prefix='cat-capture-check-') as temporary:
                     prior_root = window.capture_root
                     window.capture_root = Path(temporary)
-                    photo = window.save_snapshot('Pheobe')
+                    photo = window.save_snapshot('fotos no verificadas')
+                    require(photo.parent == Path(temporary) / 'fotos no verificadas')
                     saved = QImage(str(photo))
                     original = QImage(str(path))
                     require(saved.size() == original.size())

@@ -27,9 +27,9 @@ class CameraWindow(QWidget):
         self.ptz_task = None
         self.closing = False
         self.last_frame_time = None
-        self.capture_names = ('Pheobe', 'Kobe', 'María elsa', 'varios', 'patio sin gatos')
+        self.capture_names = ('fotos no verificadas',)
         desktop = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)
-        self.capture_root = (Path(desktop) if desktop else Path.home() / 'Desktop') / 'Proyecto camaras' / 'fotos originales'
+        self.capture_root = (Path(desktop) if desktop else Path.home() / 'Desktop') / 'Proyecto camaras'
 
         self.address = QComboBox()
         self.address.setEditable(True)
@@ -100,14 +100,14 @@ class CameraWindow(QWidget):
         self.capture_buttons = []
         capture_row = QHBoxLayout()
         for name in self.capture_names:
-            capture_button = QPushButton(name)
+            capture_button = QPushButton('Tomar foto')
             capture_button.setMinimumHeight(34)
             capture_button.setToolTip(f'Guardar la imagen actual en {name}')
             capture_button.setEnabled(False)
             capture_button.clicked.connect(lambda checked=False, name=name: self.save_snapshot(name))
             capture_row.addWidget(capture_button)
             self.capture_buttons.append(capture_button)
-        self.capture_status = QLabel('Las fotos se guardan en Proyecto camaras/fotos originales.')
+        self.capture_status = QLabel('Las capturas van a fotos no verificadas. Después clasifica el original y su recorte.')
         self.capture_status.setWordWrap(True)
         self.capture_status.setToolTip(str(self.capture_root))
         self.frame_watch = QTimer(self, interval=1000)
@@ -119,7 +119,7 @@ class CameraWindow(QWidget):
         layout.addWidget(self.connection_panel)
         layout.addLayout(view_bar)
         layout.addWidget(self.video, stretch=1)
-        layout.addWidget(QLabel('Guardar foto en'))
+        layout.addWidget(QLabel('Capturas pendientes de clasificar'))
         layout.addLayout(capture_row)
         layout.addWidget(self.capture_status)
         layout.addLayout(controls)

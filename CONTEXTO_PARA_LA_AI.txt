@@ -1,3 +1,13 @@
+FLUJO ACTUAL DE CAPTURAS (13 diciembre 2026)
+La app tiene un unico boton Tomar foto. Todas las capturas se guardan en
+Proyecto camaras/fotos no verificadas, sin nombre automatico de gato.
+El usuario recorta y clasifica manualmente: foto completa en fotos originales/
+CATEGORIA y cada recorte en fotos editadas/GATO. Cuando hay varios gatos,
+el original va a fotos originales/varios y cada recorte a su gato individual.
+No entrenar con fotos no verificadas. Despues de agregar recortes clasificados,
+volver a ejecutar train_cat_identity.py y reiniciar la app. Esta indicacion
+prevalece sobre los flujos historicos descritos mas abajo.
+
 ACTUALIZACION: CLASIFICADOR DE IDENTIDAD ENTRENADO - 13 diciembre 2026
 
 Se reemplazo la comparacion de identidad anterior por un clasificador entrenado con 113 recortes: Phoebe58, Maria Elsa39 y Kobe16. La deteccion de gatos NO se cambio. Esta actualizacion prevalece sobre las descripciones historicas siguientes que dicen que no hay modelo entrenado.
