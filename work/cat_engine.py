@@ -1,4 +1,4 @@
-"""Local cat detection (YOLOv5) plus conservative matching to the user's gallery."""
+"""Local cat detection and matching against the user's gallery."""
 import io
 import json
 from pathlib import Path
@@ -12,20 +12,22 @@ import onnxruntime as ort
 from PIL import Image, ImageOps
 
 from cat_identity import CatIdentity, PORTABLE_GALLERY, UNKNOWN_NAME
-from download_models import DETECTION_MODEL
+from download_models import DETECTION_MODEL, LEGACY_DETECTION_MODEL
 
 
 FOLDER = Path(__file__).resolve().parent
 APPLE_GALLERY = FOLDER / 'cat_gallery.json'
 CAT_CLASS = 15  # COCO: cat
+MIN_CONFIDENCE = 0.30
 
 
 class CatEngine:
     def __init__(self, gallery=None, *, identify=True):
+        self.model = DETECTION_MODEL if DETECTION_MODEL.is_file() else LEGACY_DETECTION_MODEL
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
         options.inter_op_num_threads = 1
-        self.session = ort.InferenceSession(str(DETECTION_MODEL), sess_options=options,
+        self.session = ort.InferenceSession(str(self.model), sess_options=options,
                                            providers=['CPUExecutionProvider'])
         self.input_name = self.session.get_inputs()[0].name
         self.dtype = np.float16 if self.session.get_inputs()[0].type == 'tensor(float16)' else np.float32
@@ -52,22 +54,31 @@ class CatEngine:
         scaled.paste(image.resize((width, height), Image.Resampling.BILINEAR), (left, top))
         tensor = np.ascontiguousarray(np.asarray(scaled).transpose(2, 0, 1)[None], dtype=self.dtype) / self.dtype(255.0)
         predictions = self.session.run(None, {self.input_name: tensor})[0][0]
-        predictions = predictions[predictions[:, 4] >= 0.25]
-        if not len(predictions):
-            return []
-        categories = np.argmax(predictions[:, 5:], axis=1)
-        confidence = predictions[:, 4] * predictions[:, 5 + CAT_CLASS]
-        predictions = predictions[(categories == CAT_CLASS) & (confidence >= 0.30)]
         found = []
-        for row in predictions:
-            cx, cy, w, h = map(float, row[:4])
-            x1 = max(0, (cx - w / 2 - left) / ratio) + origin[0]
-            y1 = max(0, (cy - h / 2 - top) / ratio) + origin[1]
-            x2 = min(image.width, (cx + w / 2 - left) / ratio) + origin[0]
-            y2 = min(image.height, (cy + h / 2 - top) / ratio) + origin[1]
+        for x1, y1, x2, y2, confidence in self.cat_predictions(predictions):
+            x1 = max(0, (float(x1) - left) / ratio) + origin[0]
+            y1 = max(0, (float(y1) - top) / ratio) + origin[1]
+            x2 = min(image.width, (float(x2) - left) / ratio) + origin[0]
+            y2 = min(image.height, (float(y2) - top) / ratio) + origin[1]
             if x2 > x1 and y2 > y1:
-                found.append((x1, y1, x2, y2, float(row[4] * row[5 + CAT_CLASS])))
+                found.append((x1, y1, x2, y2, float(confidence)))
         return found
+
+    def cat_predictions(self, predictions):
+        if self.model == DETECTION_MODEL:
+            # The end-to-end export returns x1, y1, x2, y2, confidence, class.
+            matches = (predictions[:, 5] == CAT_CLASS) & (predictions[:, 4] >= MIN_CONFIDENCE)
+            for x1, y1, x2, y2, confidence, _ in predictions[matches]:
+                yield x1, y1, x2, y2, confidence
+            return
+
+        # Existing YOLOv5 installations return center, size and per-class scores.
+        predictions = predictions[predictions[:, 4] >= MIN_CONFIDENCE]
+        categories = np.argmax(predictions[:, 5:], axis=1)
+        scores = predictions[:, 4] * predictions[:, 5 + CAT_CLASS]
+        for row in predictions[(categories == CAT_CLASS) & (scores >= MIN_CONFIDENCE)]:
+            cx, cy, w, h = map(float, row[:4])
+            yield cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, row[4] * row[5 + CAT_CLASS]
 
     @staticmethod
     def overlaps(a, b):
@@ -120,7 +131,8 @@ class CatEngine:
                 match = self.identity.identify(crop) if self.identity else self.native_analysis(crop, classify_only=True)
                 box.update(match)
             boxes.append(box)
-        return {'detections': boxes, 'milliseconds': (monotonic() - started) * 1000}
+        return {'detections': boxes, 'milliseconds': (monotonic() - started) * 1000,
+                'detector': self.model.stem, 'identity_enabled': bool(self.identity or self.recognizer)}
 
     def close(self):
         if self.recognizer is None:
@@ -154,7 +166,7 @@ def main():
     parser.add_argument('gallery', nargs='?', type=lambda value: Path(value).resolve())
     parser.add_argument('--files', action='store_true')
     args = parser.parse_args()
-    if not DETECTION_MODEL.is_file():
+    if not any(model.is_file() for model in (DETECTION_MODEL, LEGACY_DETECTION_MODEL)):
         emit({'error': 'missing_model'})
         return 1
     try:

@@ -148,6 +148,7 @@ class CatMonitor(QLabel):
                 if result.get('error'):
                     raise ValueError('detector error')
                 boxes = result['detections']
+                identity_enabled = result.get('identity_enabled', True)
                 if not isinstance(boxes, list):
                     raise ValueError('invalid detections')
                 for box in boxes:
@@ -165,6 +166,8 @@ class CatMonitor(QLabel):
                 continue
             self.last_result = monotonic()
             self.video.set_detections(boxes)
+            self.setToolTip('' if identity_enabled else
+                            'La detección está activa. Prepara una galería de fotos para mostrar nombres.')
             if not boxes:
                 message = 'No se ven gatos.'
             elif len(boxes) == 1:
@@ -172,6 +175,8 @@ class CatMonitor(QLabel):
                 message = 'Se ve un gato · no reconocido.' if name == 'no reconocido' else f'Se ve un gato · {name}.'
             else:
                 message = 'Se ven gatos.'
+            if boxes and not identity_enabled:
+                message += ' Galería de nombres pendiente.'
             self.setText(message)
             result.update(state='analysing', message=message)
             self.write_report(result)

@@ -3,7 +3,7 @@ CONTEXTO PARA CONTINUAR EL PROYECTO - 13 diciembre 2026
 NOTA DE ACTUALIZACIÓN
 Este archivo registra el estado del prototipo original en macOS. El README contiene
 los pasos vigentes de instalación y reconocimiento en Windows y macOS. El detector
-usa el mismo Python que la interfaz. La galería portable se genera de nuevo a partir
+usa el mismo Python que la interfaz y prioriza YOLO26n. La galería portable se genera de nuevo a partir
 de recortes privados y usa características de ResNet-18. Apple Vision queda como
 opción en macOS con el auxiliar compilado y la galería anterior.
 

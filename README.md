@@ -26,7 +26,9 @@ python3.12 -m venv .venv
 
 En macOS también puedes abrir `work/open_cats.command` después de instalar.
 
-Conecta el equipo a la misma red que la cámara e introduce la IP, el usuario y la clave de Conexión NVR en la ventana. Las capturas se guardan en `Proyecto camaras` dentro del Escritorio del sistema. Los pesos de YOLOv5s y ResNet-18 se descargan una vez y, después, el análisis se ejecuta de forma local.
+Conecta el equipo a la misma red que la cámara e introduce la IP, el usuario y la clave de Conexión NVR en la ventana. Las capturas se guardan en `Proyecto camaras` dentro del Escritorio del sistema. Los pesos de YOLO26n y ResNet-18 se descargan una vez y, después, el análisis se ejecuta de forma local.
+
+Si ya habías instalado el proyecto, vuelve a ejecutar `work/download_models.py` con el Python de `.venv` y reabre la aplicación para usar YOLO26n. La app puede seguir usando el archivo anterior de YOLOv5s si todavía falta el nuevo modelo.
 
 ## Preparar la galería de nombres
 

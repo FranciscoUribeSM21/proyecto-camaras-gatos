@@ -7,13 +7,14 @@ from urllib.request import Request, urlopen
 
 
 MODELS_DIR = Path(__file__).resolve().parent / 'models'
-DETECTION_MODEL = MODELS_DIR / 'yolov5s.onnx'
+DETECTION_MODEL = MODELS_DIR / 'yolo26n.onnx'
+LEGACY_DETECTION_MODEL = MODELS_DIR / 'yolov5s.onnx'
 IDENTITY_MODEL = MODELS_DIR / 'resnet18-v1-7.onnx'
 IDENTITY_SHA256 = '4e8f8653e7a2222b3904cc3fe8e304cd8b339ce1d05fd24688162f86fb6df52c'
 DOWNLOADS = (
     (DETECTION_MODEL,
-     'https://github.com/ultralytics/yolov5/releases/download/v7.0/yolov5s.onnx',
-     '8bc25a47abdbe2fd23e30eb948746bf856b031ea3cc815166687f52db9f8c659'),
+     'https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.onnx',
+     '2e947b787d9e787b93a16772a5f55b1d4d8c4d86f53146149c5d6a642442d6f7'),
     (IDENTITY_MODEL,
      'https://huggingface.co/onnxmodelzoo/resnet18-v1-7/resolve/main/resnet18-v1-7.onnx',
      IDENTITY_SHA256),
