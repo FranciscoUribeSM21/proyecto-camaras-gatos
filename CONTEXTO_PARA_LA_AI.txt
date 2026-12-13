@@ -1,5 +1,12 @@
 CONTEXTO PARA CONTINUAR EL PROYECTO - 13 diciembre 2026
 
+NOTA DE ACTUALIZACIÓN
+Este archivo registra el estado del prototipo original en macOS. El README contiene
+los pasos vigentes de instalación y reconocimiento en Windows y macOS. El detector
+usa el mismo Python que la interfaz. La galería portable se genera de nuevo a partir
+de recortes privados y usa características de ResNet-18. Apple Vision queda como
+opción en macOS con el auxiliar compilado y la galería anterior.
+
 OBJETIVO
 Consultar a Alexa dónde están Phoebe, Kobe y María elsa, usando cuatro cámaras de una casa. Si no se ven, informar lugar y hora de la última detección. Por ahora solamente existe un prototipo local con una cámara; no existen Django, endpoints, Alexa, Railway, Google Sheets, Google Cloud ni seguimiento histórico implementados.
 
@@ -27,7 +34,7 @@ LIMITACIONES REALES
 Prototipo experimental: omite gatos pequeños/tapados y puede marcar objetos/personas. Nombres poco fiables fuera de fotos conocidas. En muestra de 6 escenas por gato detectó 3 Phoebe, 4 Kobe, 3 María elsa; detectó en 4/6 escenas varios y no marcó gatos en 22 escenas etiquetadas vacías. Estas imágenes pertenecen a la misma recolección y no miden generalización. En varias escenas quedaron cajas falsas; no tratar conteo como exacto. Procesamiento típico ~0.6 segundos por imagen en este Mac.
 Interrupción de video confirmada: no se encontró causa raíz; se añadió recuperación automática. No afirmar que desaparecieron los cortes.
 
-PRIMERA TAREA EN WINDOWS
+PLAN ORIGINAL DE MIGRACIÓN A WINDOWS (HISTÓRICO)
 El código actual NO funciona completo directamente en Windows: Swift/Vision, Calibre y .command son de macOS. Mantener Qt, RTSP, PTZ y fotos. Cambiar selección de ejecutable en CatMonitor al Python de un venv de Windows (sys.executable), quitar dependencia de .venv-cats/bin/python. Sustituir auxiliar Swift por detección YOLO y embeddings/clasificador multiplataforma. Para primer avance rápido, quitar llamadas a native_analysis en CatEngine, conservar YOLO y mostrar no reconocido; luego agregar identidad con fotos privadas. No intentar abrir cat_gallery.json Apple en Windows.
 Instalar Python 3.11/3.12 de 64 bits, crear venv, pip install -r requirements.txt. Dependencias declaradas son rangos de arranque; validar en Windows. Qt FFmpeg/RTSP y red deben probarse allí; no se verificó Windows en esta sesión. Mac usa Python/PyQt incluidos en Calibre ya instalado; no instalar paquetes en el entorno de Calibre.
 No subir secretos, cámaras reales, fotos, galería, logs ni venv al repo público. No reutilizar rutas absolutas del Mac. Resolver carpeta de capturas con QStandardPaths como ya hace interfaz; scripts auxiliares históricos de datos pueden necesitar ajustes.

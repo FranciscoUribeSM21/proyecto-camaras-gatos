@@ -11,25 +11,42 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps
 
-FOLDER = Path(__file__).parent
+from cat_identity import CatIdentity, PORTABLE_GALLERY, UNKNOWN_NAME
+from download_models import DETECTION_MODEL
+
+
+FOLDER = Path(__file__).resolve().parent
+APPLE_GALLERY = FOLDER / 'cat_gallery.json'
 CAT_CLASS = 15  # COCO: cat
 
 
 class CatEngine:
-    def __init__(self, gallery):
+    def __init__(self, gallery=None, *, identify=True):
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
         options.inter_op_num_threads = 1
-        self.session = ort.InferenceSession(str(FOLDER / 'models/yolov5s.onnx'), sess_options=options,
+        self.session = ort.InferenceSession(str(DETECTION_MODEL), sess_options=options,
                                            providers=['CPUExecutionProvider'])
         self.input_name = self.session.get_inputs()[0].name
         self.dtype = np.float16 if self.session.get_inputs()[0].type == 'tensor(float16)' else np.float32
-        self.recognizer = subprocess.Popen([str(FOLDER / 'cat_detector'), str(gallery)],
-                                           stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.identity = None
+        self.recognizer = None
+        if not identify:
+            return
+        if gallery is None:
+            gallery = PORTABLE_GALLERY if PORTABLE_GALLERY.is_file() else APPLE_GALLERY
+        if gallery.is_file():
+            if gallery == APPLE_GALLERY:
+                native = FOLDER / 'cat_detector'
+                if sys.platform == 'darwin' and native.is_file():
+                    self.recognizer = subprocess.Popen([str(native), str(gallery)],
+                                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            else:
+                self.identity = CatIdentity(gallery)
 
     def detect_region(self, image, origin):
         ratio = min(640 / image.width, 640 / image.height)
-        width, height = round(image.width * ratio), round(image.height * ratio)
+        width, height = max(1, round(image.width * ratio)), max(1, round(image.height * ratio))
         left, top = (640 - width) // 2, (640 - height) // 2
         scaled = Image.new('RGB', (640, 640), (114, 114, 114))
         scaled.paste(image.resize((width, height), Image.Resampling.BILINEAR), (left, top))
@@ -78,7 +95,7 @@ class CatEngine:
         started = monotonic()
         image = ImageOps.exif_transpose(image).convert('RGB')
         width, height = image.size
-        native = self.native_analysis(image)
+        boxes = self.native_analysis(image)['detections'] if self.recognizer else []
         found = self.detect_region(image, (0, 0))
         # A few overlapping views retain detail in cats far from the camera.
         tile_w, tile_h = round(width * 0.6), round(height * 0.6)
@@ -89,23 +106,25 @@ class CatEngine:
         for item in sorted(found, key=lambda item: item[4], reverse=True):
             if not any(self.overlaps(item, other) for other in unique):
                 unique.append(item)
-        boxes = native['detections']
         for x1, y1, x2, y2, confidence in unique:
             if any(self.overlaps((x1, y1, x2, y2),
                     (b['x'] * width, (1 - b['y'] - b['h']) * height,
                      (b['x'] + b['w']) * width, (1 - b['y']) * height)) for b in boxes):
                 continue
             box = {'x': x1 / width, 'y': 1 - y2 / height, 'w': (x2 - x1) / width,
-                   'h': (y2 - y1) / height, 'confidence': confidence, 'name': 'no reconocido'}
-            if min(x2 - x1, y2 - y1) >= 40:
+                   'h': (y2 - y1) / height, 'confidence': confidence, 'name': UNKNOWN_NAME}
+            if (self.identity or self.recognizer) and min(x2 - x1, y2 - y1) >= 40:
                 pad_x, pad_y = (x2 - x1) * 0.12, (y2 - y1) * 0.12
                 crop = image.crop((max(0, round(x1 - pad_x)), max(0, round(y1 - pad_y)),
                                    min(width, round(x2 + pad_x)), min(height, round(y2 + pad_y))))
-                box.update(self.native_analysis(crop, classify_only=True))
+                match = self.identity.identify(crop) if self.identity else self.native_analysis(crop, classify_only=True)
+                box.update(match)
             boxes.append(box)
         return {'detections': boxes, 'milliseconds': (monotonic() - started) * 1000}
 
     def close(self):
+        if self.recognizer is None:
+            return
         self.recognizer.stdin.close()
         try:
             self.recognizer.wait(timeout=2)
@@ -115,7 +134,7 @@ class CatEngine:
 
 
 def emit(value):
-    print(json.dumps(value, ensure_ascii=False), flush=True)
+    print(json.dumps(value), flush=True)
 
 
 def read_exactly(size):
@@ -129,9 +148,23 @@ def read_exactly(size):
 
 
 def main():
-    engine = CatEngine(Path(sys.argv[1]))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('gallery', nargs='?', type=lambda value: Path(value).resolve())
+    parser.add_argument('--files', action='store_true')
+    args = parser.parse_args()
+    if not DETECTION_MODEL.is_file():
+        emit({'error': 'missing_model'})
+        return 1
     try:
-        if '--files' in sys.argv:
+        engine = CatEngine(args.gallery)
+    except Exception as error:
+        print(type(error).__name__, file=sys.stderr)
+        emit({'error': 'detector_initialization'})
+        return 1
+    try:
+        if args.files:
             for line in sys.stdin:
                 path = line.rstrip('\n')
                 try:
@@ -155,7 +188,8 @@ def main():
                     emit({'error': 'image_analysis'})
     finally:
         engine.close()
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

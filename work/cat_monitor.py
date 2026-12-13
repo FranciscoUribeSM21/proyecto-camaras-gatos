@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import struct
+import sys
 from time import monotonic
 
 from PyQt6.QtCore import QByteArray, QBuffer, QIODevice, QProcess, QRectF, Qt, QTimer
@@ -71,14 +72,14 @@ class CatMonitor(QLabel):
         self.setObjectName('cat_status')
         self.setWordWrap(True)
         self.setStyleSheet('font-size: 18px; font-weight: 600; padding: 8px;')
-        folder = Path(__file__).parent
+        folder = Path(__file__).resolve().parent
         self.report_file = folder / 'yoosee-cat-status.json'
         self.process = QProcess(self)
-        self.process.setProgram(str(folder / '.venv-cats/bin/python'))
-        self.process.setArguments([str(folder / 'cat_engine.py'), str(folder / 'cat_gallery.json')])
+        self.process.setProgram(sys.executable)
+        self.process.setArguments(['-X', 'utf8', str(folder / 'cat_engine.py')])
         self.process.readyReadStandardOutput.connect(self.on_result)
         self.process.errorOccurred.connect(self.on_process_error)
-        self.process.finished.connect(self.on_process_error)
+        self.process.finished.connect(self.on_process_finished)
         self.pending = False
         self.pending_since = 0
         self.pending_generation = 0
@@ -131,13 +132,19 @@ class CatMonitor(QLabel):
         self.process.write(struct.pack('!I', data.size()) + bytes(data))
 
     def on_result(self):
-        while self.process.canReadLine():
+        while not self.stopping and self.process.canReadLine():
             line = bytes(self.process.readLine())
             sent_at = self.pending_since
             valid_generation = self.pending_generation == self.generation
             self.pending = False
             try:
                 result = json.loads(line)
+                if result.get('error') == 'missing_model':
+                    self.disable_detector('Falta el modelo de detección. Ejecuta work/download_models.py y vuelve a abrir la app.')
+                    return
+                if result.get('error') == 'detector_initialization':
+                    self.disable_detector('No se pudo cargar el detector. Comprueba los modelos y vuelve a preparar la galería si la usas.')
+                    return
                 if result.get('error'):
                     raise ValueError('detector error')
                 boxes = result['detections']
@@ -185,18 +192,27 @@ class CatMonitor(QLabel):
             self.setText('Buscando gatos…')
             self.last_result = None
 
+    def on_process_finished(self, *_):
+        self.on_result()
+        self.on_process_error()
+
     def on_process_error(self, *_):
-        if self.stopping:
+        self.disable_detector('El detector se detuvo. Cierra y vuelve a abrir la app.')
+
+    def disable_detector(self, message):
+        if self.stopping or self.failed:
             return
         self.failed = True
         self.pending = False
         self.video.set_detections([])
-        self.setText('El detector se detuvo. Cierra y vuelve a abrir la app.')
+        self.setText(message)
         self.write_report({'state': 'detector_error', 'detections': []})
 
     def stop(self):
         self.stopping = True
         self.watch.stop()
+        if self.process.state() == QProcess.ProcessState.NotRunning:
+            return
         self.process.closeWriteChannel()
         if not self.process.waitForFinished(1000):
             self.process.kill()

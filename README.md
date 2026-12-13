@@ -1,22 +1,53 @@
 # Proyecto cámaras y gatos
 
-Prototipo local para cámaras Yoosee: video, controles PTZ, fotos para dataset, detección de gatos y comparación de identidad experimental.
+Aplicación local para una cámara Yoosee. Muestra video RTSP, mueve la cámara por ONVIF, captura fotos y detecta gatos. Con una galería de fotos privadas, también intenta identificar a Phoebe, Kobe y María elsa.
 
-**Empieza leyendo [CONTEXTO_PARA_LA_AI.txt](CONTEXTO_PARA_LA_AI.txt)**: contiene el estado real, arquitectura, problemas, protocolo y pasos para continuar en Windows.
+## Instalar y abrir
 
-La versión actual se probó en macOS y depende de Apple Vision. **Todavía requiere adaptación a Windows**, detallada en el TXT. No se publica un modelo de identidad entrenado. Las fotos, claves, IP real y galería privada se comparten por separado.
+Usa Python 3.12 de 64 bits. También se ha comprobado Python 3.14 en Windows. En macOS, usa Python nativo para tu procesador (Apple Silicon o Intel). Ejecuta los comandos desde la raíz del repositorio.
 
-Código principal en `work/`. Dependencias iniciales en `requirements.txt`; versiones observadas del entorno auxiliar Mac en `work/requirements-cats-macos.lock.txt`.
+### Windows (PowerShell)
 
-## Reproducir en Mac
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe work/download_models.py
+.\.venv\Scripts\python.exe work/yoosee_player.py
+```
 
-1. Calibre instalado y herramientas de desarrollo de Apple disponibles.
-2. Crear `work/.venv-cats` e instalar `numpy pillow onnxruntime` allí.
-3. Descargar el [modelo oficial YOLOv5s v7.0](https://github.com/ultralytics/yolov5/releases/tag/v7.0) a `work/models/yolov5s.onnx`.
-4. `mkdir -p work/swift-modules` y `xcrun swiftc -O -module-cache-path "$PWD/work/swift-modules" work/cat_detector.swift -o work/cat_detector`.
-5. Recuperar las fotos privadas recortadas y preparar referencias: `work/cat_detector --prepare "$HOME/Desktop/Proyecto camaras/fotos editadas" "$PWD/work/cat_gallery.json"`.
-6. `chmod +x work/open_cats.command` y abrirlo. Introducir IP de cámara, usuario y clave NVR en la ventana.
+### macOS (Terminal)
 
-En Windows seguir primero la sección correspondiente del TXT; los comandos anteriores no sustituyen esa adaptación.
+```sh
+python3.12 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python work/download_models.py
+./.venv/bin/python work/yoosee_player.py
+```
 
-Todo el procesamiento actual es local. Django, Alexa, nube y registro histórico son objetivos futuros.
+En macOS también puedes abrir `work/open_cats.command` después de instalar.
+
+Conecta el equipo a la misma red que la cámara e introduce la IP, el usuario y la clave de Conexión NVR en la ventana. Las capturas se guardan en `Proyecto camaras` dentro del Escritorio del sistema. Los pesos de YOLOv5s y ResNet-18 se descargan una vez y, después, el análisis se ejecuta de forma local.
+
+## Preparar la galería de nombres
+
+Desde el entorno anterior, ejecuta `work/cat_identity.py` con la ruta de tu carpeta de fotos recortadas. Incluye al menos dos fotos distintas por gato en las subcarpetas `Phoebe` (o `Pheobe`), `Kobe` y `María elsa`. Usa JPG, PNG o WebP, con un solo gato por foto. Convierte las fotos HEIC a JPEG si las necesitas.
+
+Para recortar las capturas de la app, puedes ejecutar primero `work/preparar_fotos.py` con el Python de `.venv`. El script lee las carpetas de capturas dentro de `Proyecto camaras` en el Escritorio y genera `fotos editadas`. Revisa el resumen y conserva en la galería solo los recortes correctos de cada gato. Si las capturas están en otra carpeta, indica su ruta con `--raiz`.
+
+Windows
+
+```powershell
+.\.venv\Scripts\python.exe work/cat_identity.py "C:\ruta\a\fotos editadas"
+```
+
+macOS
+
+```sh
+./.venv/bin/python work/cat_identity.py "/ruta/a/fotos editadas"
+```
+
+Reabre la aplicación después de generar `work/cat_gallery_portable.json`. El mismo archivo funciona en ambos sistemas. Sin galería, los gatos detectados se muestran como «no reconocido». Con galería, la app asigna el nombre cuando la similitud y la diferencia respecto de los otros gatos superan los umbrales. La comparación es experimental. Evalúala con imágenes de otra sesión antes de confiar en los nombres.
+
+La galería de Apple Vision sigue disponible en macOS cuando están presentes `work/cat_detector` y `work/cat_gallery.json` y falta la galería portable. Para reconstruir el auxiliar en macOS con las herramientas de desarrollo de Apple instaladas, ejecuta `xcrun swiftc -O work/cat_detector.swift -o work/cat_detector`. Para portarla a Windows necesitas volver a generar la galería desde las fotos recortadas.
+
+Mantén las fotos, las galerías y los datos de las cámaras fuera de Git. [Contexto histórico y detalles técnicos](CONTEXTO_PARA_LA_AI.txt).

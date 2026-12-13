@@ -9,6 +9,8 @@ venv/
 work/models/
 work/swift-modules/
 work/cat_gallery.json
+work/cat_gallery_portable.json
+.cat-gallery-*.tmp
 work/*.jsonl
 work/*status*
 work/cat-ui-check.json
