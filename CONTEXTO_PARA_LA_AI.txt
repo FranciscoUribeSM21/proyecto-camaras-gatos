@@ -1,0 +1,40 @@
+CONTEXTO PARA CONTINUAR EL PROYECTO - 13 diciembre 2026
+
+OBJETIVO
+Consultar a Alexa dónde están Phoebe, Kobe y María elsa, usando cuatro cámaras de una casa. Si no se ven, informar lugar y hora de la última detección. Por ahora solamente existe un prototipo local con una cámara; no existen Django, endpoints, Alexa, Railway, Google Sheets, Google Cloud ni seguimiento histórico implementados.
+
+LO IMPLEMENTADO
+App Python/PyQt6: video RTSP en vivo, ampliar/restaurar ventana, controles ONVIF arriba/abajo/izquierda/derecha, capturas JPEG a resolución original sin anotaciones y botones Pheobe, Kobe, María elsa, varios y patio sin gatos. Las fotos van a Escritorio/Proyecto camaras. Pheobe es la escritura de la carpeta; en reconocimiento se muestra Phoebe.
+Recuadros rojos por detección; nombre si hay coincidencia clara y no reconocido en caso contrario. Mensajes inferiores No se ven gatos / Se ve un gato / Se ven gatos. Se eliminan recuadros desactualizados. Reconexión automática ante errores o más de ocho segundos sin cuadros: pausas de 3, 6, 12, 24 y hasta 30 segundos. Clave solo en memoria; eventos guardan estados y enumeración del error, nunca URL ni texto que pudiera contener credenciales.
+
+ARQUITECTURA ACTUAL
+work/yoosee_player.py: interfaz y QMediaPlayer con decodificador FFmpeg de Qt; reconexión y captura.
+work/cat_monitor.py: superficie QWidget dibuja imagen y recuadros con QPainter; QVideoSink entrega cuadros. QProcess analiza un JPEG de hasta 1600px cada ~0.6 segundos, sin acumular trabajo. Protocolo stdin: longitud unsigned 32-bit big endian y JPEG; stdout: una línea JSON por respuesta.
+work/cat_engine.py: proceso Python separado, Pillow, NumPy y ONNX Runtime CPU. YOLOv5s COCO clase cat=15, umbral 0.30, imagen completa y cuatro ventanas superpuestas; combina cajas por supresión de duplicados con Apple Vision.
+work/cat_detector.swift: auxiliar exclusivo macOS, Vision/ImageIO; VNRecognizeAnimalsRequest por regiones y VNGenerateImageFeaturePrintRequest revisión 2 para comparar recortes. Cajas normalizadas con origen ABAJO IZQUIERDA; la interfaz convierte a origen superior.
+El protocolo al auxiliar Swift también usa longitud y JPEG; bit alto de longitud indica solamente comparar identidad, sin detectar. Galería se carga una vez.
+work/camera_ptz.py: SOAP ONVIF puerto 5000, WSSE PasswordDigest. GetProfiles descubre token. ContinuousMove y Stop; si firmware cierra conexión en Stop, manda velocidad cero. Tareas QThread para no bloquear UI.
+
+CAMARA Y RED
+Yoosee, firmware observado 35.0.22. RTSP puerto 554, /onvif1 principal 1920x1080 y /onvif2 secundario 640x360, usuario configurable. La IP y clave reales NO están publicadas: pedirlas al propietario y escribirlas en la interfaz. Clave se maneja con QUrl.setPassword porque puede contener @. Ejemplo ficticio 192.168.1.50. Deben estar en la misma red o tener acceso privado a ella: una API en Railway no accede directamente a una IP privada de la casa. Para nube hará falta proceso local que envíe capturas/eventos o conectividad privada. No se implementó acceso remoto.
+
+DATOS Y RECONOCIMIENTO: NO CONFUNDIR CON MODELO ENTRENADO
+Se tomaron 103 fotos originales: Pheobe42, Kobe16, María elsa16, varios7, patio sin gatos22. Se hicieron copias originales y recortes automáticos/manuales; algunas quedaron en revisión. Última galería usó 53 recortes directos: Phoebe32, Kobe13, María elsa8, incluyendo una foto de celular de Phoebe. No usar carpetas revisión/varios como etiquetas individuales.
+NO se entrenó una red nueva ni hay un .pth personalizado. cat_gallery.json contiene referencias visuales serializadas de Apple Vision (comparación de vecinos, media de las dos distancias menores por clase). Rechaza coincidencias débiles por distancia y diferencia entre clases. Sus umbrales se ajustaron con los mismos datos; NO es evaluación independiente.
+Las fotos y la galería son privadas, NO están en este repositorio; transferirlas directamente entre familiares. Galería Apple no es portable a Windows. Utilizar recortes locales para preparar un modelo o embeddings multiplataforma. Priorizar datos separados por sesión para evitar fuga de entrenamiento/validación.
+
+LIMITACIONES REALES
+Prototipo experimental: omite gatos pequeños/tapados y puede marcar objetos/personas. Nombres poco fiables fuera de fotos conocidas. En muestra de 6 escenas por gato detectó 3 Phoebe, 4 Kobe, 3 María elsa; detectó en 4/6 escenas varios y no marcó gatos en 22 escenas etiquetadas vacías. Estas imágenes pertenecen a la misma recolección y no miden generalización. En varias escenas quedaron cajas falsas; no tratar conteo como exacto. Procesamiento típico ~0.6 segundos por imagen en este Mac.
+Interrupción de video confirmada: no se encontró causa raíz; se añadió recuperación automática. No afirmar que desaparecieron los cortes.
+
+PRIMERA TAREA EN WINDOWS
+El código actual NO funciona completo directamente en Windows: Swift/Vision, Calibre y .command son de macOS. Mantener Qt, RTSP, PTZ y fotos. Cambiar selección de ejecutable en CatMonitor al Python de un venv de Windows (sys.executable), quitar dependencia de .venv-cats/bin/python. Sustituir auxiliar Swift por detección YOLO y embeddings/clasificador multiplataforma. Para primer avance rápido, quitar llamadas a native_analysis en CatEngine, conservar YOLO y mostrar no reconocido; luego agregar identidad con fotos privadas. No intentar abrir cat_gallery.json Apple en Windows.
+Instalar Python 3.11/3.12 de 64 bits, crear venv, pip install -r requirements.txt. Dependencias declaradas son rangos de arranque; validar en Windows. Qt FFmpeg/RTSP y red deben probarse allí; no se verificó Windows en esta sesión. Mac usa Python/PyQt incluidos en Calibre ya instalado; no instalar paquetes en el entorno de Calibre.
+No subir secretos, cámaras reales, fotos, galería, logs ni venv al repo público. No reutilizar rutas absolutas del Mac. Resolver carpeta de capturas con QStandardPaths como ya hace interfaz; scripts auxiliares históricos de datos pueden necesitar ajustes.
+
+MODEL0 PREENTRENADO
+Descargar localmente work/models/yolov5s.onnx de https://github.com/ultralytics/yolov5/releases/download/v7.0/yolov5s.onnx (fuente oficial). No está incluido. cat_engine lee el tipo float16/float32 del input; no asumir float32. Pesos, dependencias y código de terceros conservan sus licencias.
+
+PRUEBAS Y SIGUIENTES PASOS
+check_reconnect.py prueba cortes, restauración, reutilización de clave en memoria, video detenido, backoff y cierre con reproductor simulado; pasó en Mac. check_cat_system.py prueba escenas reales, recuadros/nombres/múltiples/desconocido, captura original, ampliación y vencimiento; necesita dataset privado con nombres originales y pasó en Mac. Usa require explícito porque el Python de Calibre puede omitir assert.
+Orden sugerido: 1) ejecutar UI/RTSP en Windows; 2) detección genérica; 3) identidad con datos privados y evaluación separada; 4) guardar última vista en SQLite; 5) Django API autenticada; 6) integrar Alexa con un intent y parámetros de gato, no un endpoint por gato. Usar un worker separado de las peticiones HTTP para cámaras continuas. Alexa consulta estado reciente y última vista; no declarar que está ahora en un lugar por un registro viejo.

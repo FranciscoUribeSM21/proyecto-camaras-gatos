@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv*/
+venv/
+.env
+.env.*
+!.env.example
+work/models/
+work/swift-modules/
+work/cat_gallery.json
+work/*.jsonl
+work/*status*
+work/cat-ui-check.json
+work/cat-*-check.json
+work/*.png
+work/*.jpg
+work/*.jpeg
+work/*.mp4
+work/.yoosee*
+work/cat_detector
+work/detect_animals
+work/.venv-cats/
+data/
+fotos originales/
+fotos editadas/
+Proyecto camaras/
