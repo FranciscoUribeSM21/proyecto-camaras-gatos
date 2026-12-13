@@ -2,7 +2,7 @@ from pathlib import Path
 from PyQt6.QtCore import QRect,Qt
 from PyQt6.QtGui import QImage,QPainter,QColor,QFont,QGuiApplication
 app=QGuiApplication([])
-root=Path('/Users/franciscouribe/Desktop/Proyecto camaras/fotos editadas')
+root=(Path.home() / 'Desktop' / 'Proyecto camaras' / 'fotos editadas')
 items=[p for name in ('Kobe','María elsa','Pheobe','varios') for p in sorted((root/name).glob('*.jpg'))]
 Path('work/listado_recortes.txt').write_text('\n'.join(str(p) for p in items))
 for start in range(0,len(items),24):

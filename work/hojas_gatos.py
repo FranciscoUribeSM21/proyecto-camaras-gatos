@@ -2,7 +2,7 @@ from pathlib import Path
 from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QImage, QPainter, QColor, QFont, QGuiApplication
 app=QGuiApplication([])
-root=Path('/Users/franciscouribe/Desktop/Proyecto camaras/fotos editadas/revisar sin detección')
+root=(Path.home() / 'Desktop' / 'Proyecto camaras' / 'fotos editadas/revisar sin detección')
 items=[(p.name,f) for p in sorted(root.iterdir()) if p.is_dir() for f in sorted(p.glob('*.jpg'))]
 Path('work/listado_pendientes.txt').write_text('\n'.join(str(f) for _,f in items),encoding='utf-8')
 for start in range(0,len(items),12):

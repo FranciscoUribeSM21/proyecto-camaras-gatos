@@ -2,7 +2,7 @@ from pathlib import Path
 import csv, shutil
 from PyQt6.QtGui import QImage
 
-root=Path('/Users/franciscouribe/Desktop/Proyecto camaras/fotos editadas')
+root=(Path.home() / 'Desktop' / 'Proyecto camaras' / 'fotos editadas')
 items=[Path(line) for line in Path('work/listado_pendientes.txt').read_text(encoding='utf-8').splitlines()]
 # Coordinates were inspected on scaled 600×337 contact sheets.
 boxes={
