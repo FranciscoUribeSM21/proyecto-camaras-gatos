@@ -9,12 +9,16 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from PyQt6.QtCore import QEvent, QIODevice, QSaveFile, QStandardPaths, QTimer, QUrl
+from PyQt6.QtCore import QEvent, QIODevice, QLoggingCategory, QSaveFile, QStandardPaths, QTimer, QUrl
 from PyQt6.QtMultimedia import QMediaPlayer
 from PyQt6.QtWidgets import QApplication, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from camera_ptz import CameraPTZ, PTZTask
 from cat_monitor import CatMonitor, CatVideo
+
+
+# Qt's FFmpeg stream-info dump can print the full RTSP URL.
+QLoggingCategory.setFilterRules('qt.multimedia.ffmpeg.mediadataholder.info=false')
 
 
 class CameraWindow(QWidget):
