@@ -1,3 +1,6 @@
+ACTUALIZACION DE CAPTURA AUTOMATICA - 14 diciembre 2026
+La app comienza activada con analisis cada 5 segundos y un solo trabajo pendiente. CatMonitor emite el cuadro completo exacto asociado a las cajas analizadas. AutoCapture guarda JPEG95 completo en Proyecto camaras/capturas automáticas al detectar un gato. Minimo 10 segundos entre guardados. Compara solo recortes del gato (32x32 gris, restando brillo promedio) y desplazamiento con ultima captura guardada. Umbrales iniciales 0.08 de diferencia promedio y 0.08 de desplazamiento normalizado. Gato adicional necesita 2 observaciones. Con 30 segundos de observaciones vacias termina visita. Desconexion/movimiento invalida presencia pendiente, conserva referencias para evitar repetidos. Errores de escritura no avanzan estado. Escritura QSaveFile atomica. Hay boton de pausa y contador de la sesion. Fotos automaticas se revisan manualmente y luego se clasifican para entrenar. Requiere Mac despierto y app abierta. Estado de deduplicacion en memoria durante la ejecucion. Puede guardar falsos positivos del detector. No se modificaron ajustes de reposo del Mac.
+
 FLUJO ACTUAL DE CAPTURAS (13 diciembre 2026)
 La app tiene un unico boton Tomar foto. Todas las capturas se guardan en
 Proyecto camaras/fotos no verificadas, sin nombre automatico de gato.

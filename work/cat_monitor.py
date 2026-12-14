@@ -3,7 +3,7 @@ from pathlib import Path
 import struct
 from time import monotonic
 
-from PyQt6.QtCore import QByteArray, QBuffer, QIODevice, QProcess, QRectF, Qt, QTimer
+from PyQt6.QtCore import QByteArray, QBuffer, QIODevice, QProcess, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter, QPen
 from PyQt6.QtMultimedia import QVideoSink
 from PyQt6.QtWidgets import QLabel, QWidget
@@ -65,6 +65,9 @@ class CatVideo(QWidget):
 
 
 class CatMonitor(QLabel):
+    analysed = pyqtSignal(object, object)
+    interrupted = pyqtSignal()
+
     def __init__(self, video):
         super().__init__('Esperando video para buscar gatos…')
         self.video = video
@@ -80,6 +83,8 @@ class CatMonitor(QLabel):
         self.process.errorOccurred.connect(self.on_process_error)
         self.process.finished.connect(self.on_process_error)
         self.pending = False
+        self.sample_interval = 5.0
+        self.pending_image = QImage()
         self.pending_since = 0
         self.pending_generation = 0
         self.generation = 0
@@ -99,6 +104,7 @@ class CatMonitor(QLabel):
         self.report_file.write_text(json.dumps(value, ensure_ascii=False), encoding='utf-8')
 
     def reset(self, message='Buscando gatos…'):
+        self.interrupted.emit()
         self.generation += 1
         self.last_frame = self.last_result = None
         self.stale = False
@@ -116,6 +122,7 @@ class CatMonitor(QLabel):
         image = self.video.image
         if image.isNull():
             return
+        self.pending_image = image.copy()
         if image.width() > 1600:
             image = image.scaledToWidth(1600, Qt.TransformationMode.SmoothTransformation)
         data = QByteArray()
@@ -127,7 +134,7 @@ class CatMonitor(QLabel):
         self.pending = True
         self.pending_since = now
         self.pending_generation = self.generation
-        self.next_sample = now + 0.6
+        self.next_sample = now + self.sample_interval
         self.process.write(struct.pack('!I', data.size()) + bytes(data))
 
     def on_result(self):
@@ -158,6 +165,8 @@ class CatMonitor(QLabel):
                 continue
             self.last_result = monotonic()
             self.video.set_detections(boxes)
+            self.analysed.emit(self.pending_image, boxes)
+            self.pending_image = QImage()
             if not boxes:
                 message = 'No se ven gatos.'
             elif len(boxes) == 1:
@@ -180,7 +189,7 @@ class CatMonitor(QLabel):
         if self.last_frame is not None and now - self.last_frame > 3 and not self.stale:
             self.reset('Sin video reciente. Vuelve a conectar la cámara.')
             self.stale = True
-        elif self.last_result is not None and now - self.last_result > 3:
+        elif self.last_result is not None and now - self.last_result > self.sample_interval + 3:
             self.video.set_detections([])
             self.setText('Buscando gatos…')
             self.last_result = None
@@ -189,6 +198,7 @@ class CatMonitor(QLabel):
         if self.stopping:
             return
         self.failed = True
+        self.interrupted.emit()
         self.pending = False
         self.video.set_detections([])
         self.setText('El detector se detuvo. Cierra y vuelve a abrir la app.')

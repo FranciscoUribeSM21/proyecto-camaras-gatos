@@ -22,6 +22,7 @@ def main():
     root = Path.home() / 'Desktop/Proyecto camaras/fotos originales'
     app = QApplication([])
     window = CameraWindow([{'address': '192.168.1.50', 'port': 554}], folder / 'cat-ui-test-status.txt')
+    window.auto_capture.enabled = False
     window.show()
     cases = [
         ('empty', next((root/'patio sin gatos').glob('*.jpg')), 0, None),

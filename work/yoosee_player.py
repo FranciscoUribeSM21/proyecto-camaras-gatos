@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QApplication, QComboBox, QFormLayout, QGridLayout, Q
 
 from camera_ptz import CameraPTZ, PTZTask
 from cat_monitor import CatMonitor, CatVideo
+from auto_capture import AutoCapture
 
 
 class CameraWindow(QWidget):
@@ -110,6 +111,12 @@ class CameraWindow(QWidget):
         self.capture_status = QLabel('Las capturas van a fotos no verificadas. Después clasifica el original y su recorte.')
         self.capture_status.setWordWrap(True)
         self.capture_status.setToolTip(str(self.capture_root))
+        self.auto_capture = AutoCapture(self.capture_root / 'capturas automáticas', self)
+        self.cat_monitor.analysed.connect(self.auto_capture.observe)
+        self.cat_monitor.interrupted.connect(self.auto_capture.interrupted)
+        self.auto_button = QPushButton('Pausar captura automática')
+        self.auto_button.clicked.connect(self.toggle_auto_capture)
+        capture_row.addWidget(self.auto_button)
         self.frame_watch = QTimer(self, interval=1000)
         self.frame_watch.timeout.connect(self.update_capture_buttons)
         self.frame_watch.timeout.connect(self.check_stream)
@@ -122,6 +129,7 @@ class CameraWindow(QWidget):
         layout.addWidget(QLabel('Capturas pendientes de clasificar'))
         layout.addLayout(capture_row)
         layout.addWidget(self.capture_status)
+        layout.addWidget(self.auto_capture)
         layout.addLayout(controls)
         layout.addWidget(self.ptz_status)
         layout.addWidget(self.cat_monitor)
@@ -138,6 +146,10 @@ class CameraWindow(QWidget):
                  'state': state, 'error': self.player.error().name}
         with self.status_file.with_suffix('.events.jsonl').open('a', encoding='utf-8') as log:
             log.write(json.dumps(event) + '\n')
+
+    def toggle_auto_capture(self):
+        self.auto_capture.toggle()
+        self.auto_button.setText('Pausar captura automática' if self.auto_capture.enabled else 'Activar captura automática')
 
     def start(self):
         address, separator, port = self.address.currentText().strip().partition(':')
